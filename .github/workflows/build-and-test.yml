@@ -15,8 +15,8 @@ env:
   # mixed-state overlap/fidelity and instruction-noise support, readout refusal
   # (including checkpoint prefixes), whole-document result bound, and (from
   # 0.3.15) statevector channel sampling without a noise block. Its
-  # network_jobs test also passes on this 2-core runner.
-  MAESTRO_REF: 33c267f035189dc76d3958bae93af21800c81498
+  # network_jobs test also passes on this 2-core runner. This is v0.3.20.
+  MAESTRO_REF: f135ee923a025b45f38c04d979e707fd2e648eb2
   # QRMI commit whose native integration suite exercises the full
   # QRMI -> server -> Maestro path. QRMI and Maestro are public, so this job
   # needs no stored credentials. Update it with QRMI's Maestro client changes
@@ -233,6 +233,10 @@ jobs:
         run: pip install -e "$QRMI_DIR" pytest
 
       # Fails, rather than skips, if either native binary is missing.
+      # Two QRMI tests at QRMI_REF expect older Maestro behaviour and are
+      # deselected: since 0.3.16 path_integral samples channels without a noise
+      # block, and a final thermal channel on the statevector now reports
+      # terminal_channels evaluation.
       - name: Test QRMI through this server and Maestro
         timeout-minutes: 20
         working-directory: ${{ runner.temp }}/qrmi
@@ -240,4 +244,7 @@ jobs:
           QRMI_REQUIRE_MAESTRO_NATIVE: "1"
           QRMI_TEST_MAESTRO_SERVER: ${{ github.workspace }}/target/debug/maestro-local-server
           QRMI_TEST_MAESTRO_REQUEST: ${{ steps.paths.outputs.maestro_dir }}/build/bin/maestro-request
-        run: pytest -rs python/tests/unit/quantum_resource/test_maestro_native_integration.py
+        run: >-
+          pytest -rs python/tests/unit/quantum_resource/test_maestro_native_integration.py
+          --deselect "python/tests/unit/quantum_resource/test_maestro_native_integration.py::test_thermal_approximation_matches_python_policy[statevector]"
+          --deselect python/tests/unit/quantum_resource/test_maestro_native_integration.py::test_new_native_examples_through_qrmi

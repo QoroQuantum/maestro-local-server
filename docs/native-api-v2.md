@@ -107,8 +107,9 @@ Additional diagnostic fields are additive within API v2:
   original request to replay it with the same backend, configuration and native
   library build (`native_build` below). Seeded samples are reproducible only
   within one Maestro build: for example, Maestro 0.3.8 changed qubit compaction,
-  0.3.9 disabled compiler multiply-add contraction, and 0.3.15 changed how noise
-  is drawn on the statevector and matrix product state, so earlier seeds can give
+  0.3.9 disabled compiler multiply-add contraction, 0.3.15 changed how noise
+  is drawn on the statevector and matrix product state, and 0.3.20 made noiseless
+  counts use the sampler of Maestro's Python API, so earlier seeds can give
   different samples (with the same distributions) on a newer library.
   Checkpoint batches retain their shared parent seed. Validation and results
   without a reported seed add no entries; deterministic adjoint results have no
@@ -233,7 +234,11 @@ kind differ from earlier libraries. QASM circuits accept qelib1.inc's `rzz`,
 Maestro 0.3.15 samples channels on the statevector and matrix product state from
 the state itself, so amplitude damping, relaxation with T2 > T1 and Kraus
 channels run as they are there instead of being approximated or rejected, and
-seeded noisy results on those methods differ from 0.3.14. A `checkpoint_batch`
+seeded noisy results on those methods differ from 0.3.14. Maestro 0.3.16 also
+samples channels on the QCSim `path_integral`, which no longer needs a noise
+block for them. Maestro 0.3.20 runs noiseless `execute` counts through the
+sampler of its Python API, so a seed gives the same counts through a request
+and through Python, and seeded noiseless counts differ from 0.3.19. A `checkpoint_batch`
 prefix may now hold resets, channel instructions and measurements that later
 prefix operations use, not only gates.
 
@@ -299,10 +304,12 @@ A channel instruction (`pauli_channel`, `kraus`, `channel`) is applied exactly o
 density-matrix and MPO methods and on the QCSim `pauli_propagator`. Since
 Maestro 0.3.15, the CPU `statevector` and `matrix_product_state` (QCSim, Aer and
 their composite backends) run channels without a `noise` block and draw a branch
-each time a shot runs. With a trajectory `noise` block, they still draw channels
+each time a shot runs, as do the QCSim `path_integral` since 0.3.16 and the GPU
+`statevector` and `matrix_product_state` with a current GPU plugin since 0.3.20.
+With a trajectory `noise` block, they still draw channels
 whose branches depend on the state on each shot, but draw a Pauli channel once per
 noise realization, so shots in one realization share it. Other pure-state methods
-(such as `path_integral`, the stabilizers and the GPU statevector and MPS) sample
+(such as the stabilizers and the tensor network) sample
 one Pauli per noise realization and require a `noise` block with trajectory
 evaluation, whose `channels` may be omitted. They reject channels whose branches
 depend on the state. Under a noise block, set `noise.realizations` to the shot

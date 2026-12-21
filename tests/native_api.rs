@@ -766,11 +766,12 @@ fn newer_native_features_reach_the_worker_through_submit() {
     assert_eq!(server.run(channel.clone())["counts"], object! {"1": 16});
     channel["noise"] = object! {realizations: 16};
     assert_eq!(server.run(channel.clone())["counts"], object! {"1": 16});
-    // Pure-state methods that do not sample channels take one Pauli per noise
-    // realization, which needs a trajectory noise block.
+    // Pure-state methods that do not sample channels, such as the tensor
+    // network, take one Pauli per noise realization, which needs a trajectory
+    // noise block.
     let mut unsampled = channel.clone();
     unsampled.remove("noise");
-    unsampled["simulator"]["method"] = "path_integral".into();
+    unsampled["simulator"]["method"] = "tensor_network".into();
     unsampled["circuit"]["source"][0]["probabilities"] = json::array![0.5, 0.5, 0, 0];
     let session = server.session();
     let refused = server.submit(session, unsampled);
