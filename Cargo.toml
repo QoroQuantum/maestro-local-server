@@ -1,6 +1,6 @@
 [package]
 name = "maestro-local-server"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Local Unix-socket daemon exposing Maestro quantum circuit simulation"
 authors = ["Qoro Quantum <team@qoroquantum.de>"]
